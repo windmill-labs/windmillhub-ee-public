@@ -134,6 +134,7 @@ push-to-hub.yaml ──► hub-cli push ──► script approved on the hub
 
 # maintainer fast-track (either setup):
 approve in hub UI ──► hub fires hub-script-approved ──► pull-on-script-approved.yaml ──► commit to main
+change read-only flag in hub UI ──► hub fires hub-script-edited ──► (same workflow) ──► commit to main
 ```
 
 ### The workflows
@@ -145,8 +146,14 @@ approve in hub UI ──► hub fires hub-script-approved ──► pull-on-scri
 - **`pull-on-script-approved.yaml`** — triggered by `hub-script-approved` (fires
   only on **UI** approvals; the CLI push approves with `?no_dispatch=true`). Pulls
   the approved content and commits to `main`; in setup A it also closes the
-  matching review PR if one was open. The event-driven replacement for a polling
-  "update-from-hub" cron.
+  matching review PR if one was open. Also triggered by `hub-script-edited`, which
+  the hub fires when an approver changes a script's read-only flag in the UI: it
+  pulls the same way and closes no PR. Keep both types, or a flag set while
+  approving can be lost (see the file header). The event-driven replacement for a
+  polling "update-from-hub" cron. **Upgrading from an older copy:** add
+  `hub-script-edited` to this workflow before upgrading your hub to a version
+  with the read-only flag: the workflows run `hub-cli@latest`, which syncs the
+  flag as soon as the hub has it.
 - **`push-to-hub.yaml`** — runs on push to `main` touching `hub/**`. Reconciles
   the repo into the hub via `hub-cli push`, which **approves** whatever is in the
   repo — so merging a submission PR approves that script. (Omits `--prune` by
