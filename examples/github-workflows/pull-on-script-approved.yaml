@@ -11,13 +11,19 @@
 # event therefore fires ONLY for UI fast-track approvals — so if a review PR was
 # already open for the same script, it's now redundant and we close it.
 #
+# An approver changing a script's read-only flag in the hub UI fires
+# `hub-script-edited`, pulled the same way but closing no review PR. Keep both
+# types: approving as read-only fires the approval first and the flag right
+# after, so a pull run by the approval can store read_only: false, and without
+# the edit event the next push sends that false back, clearing the flag.
+#
 # Optional backstop: if you want to tolerate dropped dispatches, add a sparse
 # `schedule:` that runs the same `pull` step (e.g. hourly).
 name: Pull approved script from hub
 
 on:
   repository_dispatch:
-    types: [hub-script-approved]
+    types: [hub-script-approved, hub-script-edited]
   workflow_dispatch:
 
 permissions:
@@ -61,9 +67,10 @@ jobs:
       # The content is now on main, so any review PR opened for this same script
       # (it was approved in the UI instead of via the PR) is redundant — close it
       # and delete its branch. Runs last, so the PR is only closed once the pull
-      # has landed. No-op if no such PR exists. Skipped on manual runs (no ask_id).
+      # has landed. No-op if no such PR exists. Only for approvals: a flag edit is not
+      # a review, and a manual run has no ask_id.
       - name: Close the now-redundant review PR
-        if: github.event_name == 'repository_dispatch'
+        if: github.event.action == 'hub-script-approved'
         env:
           GH_TOKEN: ${{ secrets.PR_TOKEN || secrets.GITHUB_TOKEN }}
           BRANCH: hub-submission/script-${{ github.event.client_payload.ask_id }}
