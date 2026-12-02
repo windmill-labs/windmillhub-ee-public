@@ -151,9 +151,9 @@ change read-only flag in hub UI ──► hub fires hub-script-edited ──► 
   pulls the same way and closes no PR. Keep both types, or a flag set while
   approving can be lost (see the file header). The event-driven replacement for a
   polling "update-from-hub" cron. **Upgrading from an older copy:** add
-  `hub-script-edited` to this workflow before upgrading your hub to a version
-  with the read-only flag: the workflows run `hub-cli@latest`, which syncs the
-  flag as soon as the hub has it.
+  `hub-script-edited` to this workflow before upgrading your hub to v2.26.0 or
+  later, which adds the read-only flag: the workflows run `hub-cli@latest`
+  (1.3.0 or later), which syncs the flag as soon as the hub has it.
 - **`push-to-hub.yaml`** — runs on push to `main` touching `hub/**`. Reconciles
   the repo into the hub via `hub-cli push`, which **approves** whatever is in the
   repo — so merging a submission PR approves that script. (Omits `--prune` by
